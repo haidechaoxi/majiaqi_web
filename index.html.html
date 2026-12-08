@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>马嘉祺 · 专属伴学</title>
+    <style>
+        /* 基础设置 */
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+        
+        body {
+            min-height: 100vh; background-color: #1a1a1a; background-position: center;
+            background-size: cover; background-repeat: no-repeat; background-attachment: fixed;
+            display: flex; justify-content: center; align-items: center; padding: 20px;
+            transition: background-image 0.5s ease;
+        }
+
+        .main-container { width: 100%; max-width: 900px; display: flex; flex-direction: column; justify-content: space-between; min-height: 85vh; z-index: 2; }
+
+        .header-area { color: white; text-shadow: 0 2px 10px rgba(0,0,0,0.3); text-align: center; margin-top: 3vh; }
+        .brand-title { font-size: 52px; font-weight: 700; letter-spacing: 8px; margin-bottom: 10px; font-family: "Times New Roman", serif; }
+        .brand-subtitle { font-size: 13px; letter-spacing: 3px; text-transform: uppercase; opacity: 0.8; }
+
+        /* 顶部导航按钮 */
+        .nav-tabs { display: flex; justify-content: center; gap: 15px; margin-top: 15px; }
+        .nav-tab {
+            background: rgba(255,255,255,0.1); color: white; padding: 8px 20px; border-radius: 20px;
+            cursor: pointer; font-size: 14px; border: 1px solid rgba(255,255,255,0.2); transition: 0.3s;
+        }
+        .nav-tab.active { background: white; color: #1a1a1a; font-weight: 600; }
+
+        /* 底部毛玻璃卡片 */
+        .glass-widget {
+            background: rgba(255, 255, 255, 0.15); backdrop-filter: blur(15px); -webkit-backdrop-filter: blur(15px);
+            border-radius: 24px; padding: 30px; border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2); color: white; display: flex; flex-direction: column; gap: 20px;
+        }
+
+        #quote-text { text-align: center; font-size: 14px; font-style: italic; opacity: 0.9; margin-bottom: 5px; font-weight: 300; text-shadow: 0 1px 3px rgba(0,0,0,0.3); }
+
+        .plan-header { display: flex; justify-content: space-between; font-size: 14px; font-weight: 500; }
+        .progress-bar-bg { height: 6px; background: rgba(255,255,255,0.2); border-radius: 10px; overflow: hidden; margin-top: 10px; }
+        .progress-bar-fill { height: 100%; width: 0%; background: #fff; transition: width 0.4s ease; }
+        
+        .word-display { text-align: center; padding: 20px 0; cursor: pointer; }
+        .word-en { font-size: 48px; font-weight: 700; margin-bottom: 10px; text-shadow: 0 4px 15px rgba(0,0,0,0.3); }
+        .word-cn { font-size: 20px; opacity: 0; transition: opacity 0.3s; }
+        .word-cn.show { opacity: 1; }
+
+        .actions { display: flex; gap: 15px; }
+        .btn { flex: 1; padding: 15px 0; border: none; border-radius: 16px; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; background: rgba(255,255,255,0.2); color: white; border: 1px solid rgba(255,255,255,0.3); }
+        .btn-primary { background: #ffffff; color: #1a1a1a; border: none; }
+
+        /* 错词本列表样式 */
+        .wrong-list { max-height: 50vh; overflow-y: auto; display: none; flex-direction: column; gap: 10px; }
+        .wrong-item { background: rgba(255,255,255,0.1); padding: 15px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+        .wrong-item h3 { font-size: 18px; margin-bottom: 5px; }
+        .wrong-item p { font-size: 14px; opacity: 0.8; }
+        .delete-btn { background: #e6a2a2; border: none; color: white; padding: 5px 10px; border-radius: 8px; cursor: pointer; font-size: 12px;}
+
+        @media (max-width: 768px) {
+            .brand-title { font-size: 36px; }
+            .word-en { font-size: 38px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="main-container">
+        <div class="header-area">
+            <div class="brand-title">马嘉祺</div>
+            <div class="brand-subtitle">MA JIA QI · YOUR DAILY COMPANION</div>
+            
+            <!-- 导航切换 -->
+            <div class="nav-tabs">
+                <div class="nav-tab active" onclick="switchTab('study')">📖 今日学习</div>
+                <div class="nav-tab" onclick="switchTab('wrong')">📒 专属错词本</div>
+            </div>
+        </div>
+
+        <div class="glass-widget">
+            <!-- 学习界面 -->
+            <div id="study-view">
+                <div id="quote-text"></div>
+                <div style="margin-top: 15px;">
+                    <div class="plan-header"><span id="mode-text">今日新词计划</span><span id="plan-count">0 / 30</span></div>
+                    <div class="progress-bar-bg"><div class="progress-bar-fill" id="progress-fill"></div></div>
+                </div>
+                <div class="word-display" onclick="toggleMeaning()">
+                    <div class="word-en" id="en-text">加载中...</div>
+                    <div class="word-cn" id="cn-text">...</div>
+                </div>
+                <div class="actions" id="action-btns">
+                    <button class="btn" onclick="markWord('fuzzy')">模糊</button>
+                    <button class="btn" onclick="markWord('new')">生词</button>
+                    <button class="btn btn-primary" onclick="markWord('known')">认识</button>
+                </div>
+            </div>
+
+            <!-- 错词本界面 (默认隐藏) -->
+            <div id="wrong-view" class="wrong-list">
+                <!-- 错词由 JS 渲染 -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ================= 1. 所有单词总库 =================
+        // 👇 请在这里粘贴 DeepSeek 给你的几千个单词 👇
+        const allWords = [{ en: "academy", cn: "n.私立中学；专科院校" },
+{ en: "accessory", cn: "n.同谋，从犯；附件" },
+{ en: "accommodate", cn: "vt.容纳；供应，供给" },
+{ en: "accommodation", cn: "n.招待设备；预定铺位" },
+{ en: "accordingly", cn: "ad.因此，所以；照着" },
+{ en: "agony", cn: "n.极度痛苦" },
+{ en: "assess", cn: "vt.对(财产等)估价" },
+{ en: "associate", cn: "vi.交往 n.伙伴，同事" },
+{ en: "association", cn: "n.协会，团体；联合" },
+{ en: "aural", cn: "a.耳的，听觉的" },
+{ en: "authority", cn: "n.当局，官方；权力" },
+{ en: "auxiliary", cn: "a.辅助的；附属的" },
+{ en: "aviation", cn: "n.航空，航空学" },
+{ en: "awkward", cn: "a.笨拙的；尴尬的" },
+{ en: "banner", cn: "n.旗，旗帜，横幅" },
+{ en: "barn", cn: "n.谷仓；牲口棚" },
+{ en: "barrel", cn: "n.桶；圆筒；枪管" },
+{ en: "basin", cn: "n.盆，洗脸盆；盆地" },
+{ en: "bay", cn: "n.湾；山脉中的凹处" },
+{ en: "beard", cn: "n.胡须，络腮胡子" },
+{ en: "beast", cn: "n.兽，野兽；牲畜" },
+{ en: "beneath", cn: "prep.在…下方" },
+{ en: "berry", cn: "n.浆果(如草莓等)" },
+{ en: "bind", cn: "vt.捆绑；包扎；装钉" },
+{ en: "blaze", cn: "n.火；闪光 vi.燃烧" },
+{ en: "bolt", cn: "n.螺栓；插销 vt.闩门" },
+{ en: "booth", cn: "n.货摊；公用电话亭" },
+{ en: "bore", cn: "vt.使厌烦；钻，挖" },
+{ en: "bosom", cn: "n.胸，胸部；内心" },
+{ en: "bounce", cn: "vi.反跳，弹起；跳起" },
+{ en: "breadth", cn: "n.宽度，幅度；幅面" },
+{ en: "breeze", cn: "n.微风，和风" },
+{ en: "brim", cn: "n.边，边缘；帽沿" },
+{ en: "brisk", cn: "a.活泼的；清新的" },
+{ en: "bristle", cn: "n.短而硬的毛；鬃毛" },
+{ en: "brood", cn: "n.同窝幼鸟 vt.孵(蛋)" },
+{ en: "brook", cn: "n.小河，溪流" },
+{ en: "brow", cn: "n.额；眉，眉毛" },
+{ en: "bruise", cn: "n.青肿，伤痕；擦伤" },
+{ en: "brute", cn: "n.禽兽，畜生" },
+{ en: "bucket", cn: "n.水桶；吊桶；铲斗" },
+{ en: "bud", cn: "n.芽，萌芽；蓓蕾" },
+{ en: "bulk", cn: "n.物体，容积，大批" },
+{ en: "bull", cn: "n.公牛；雄的象" },
+{ en: "bundle", cn: "n.捆，包，束；包袱" },
+{ en: "burst", cn: "vt.使爆裂 vi.&n.爆炸" },
+{ en: "cabinet", cn: "n.橱，柜；内阁" },
+{ en: "cafeteria", cn: "n.自助食堂" },
+{ en: "campus", cn: "n.校园，学校场地" },
+{ en: "canal", cn: "n.运河；沟渠；管" },
+{ en: "candidate", cn: "n.候选人；投考者" },
+{ en: "candle", cn: "n.蜡烛；烛形物；烛光" },
+{ en: "canoe", cn: "n.独木舟，皮艇，划子" },
+{ en: "canteen", cn: "n.小卖部；临时餐室" },
+{ en: "canvas", cn: "n.粗帆布；一块油画布" },
+{ en: "captive", cn: "n.俘虏，被监禁的人" },
+{ en: "cargo", cn: "n.船货，货物" },
+{ en: "carpet", cn: "n.地毯，毡毯，毛毯" },
+{ en: "carriage", cn: "n.客车厢；四轮马车" },
+{ en: "cart", cn: "n.二轮运货马车" },
+{ en: "casual", cn: "a.偶然的；随便的" },
+{ en: "catalog", cn: "n.目录，目录册" },
+{ en: "cathedral", cn: "n.总教堂；大教堂" },
+{ en: "cease", cn: "vi.&vi.&n.停止，停息" },
+{ en: "cellar", cn: "n.地窑，地下室" },
+{ en: "centigrade", cn: "a.百分度的" },
+{ en: "ceremony", cn: "n.典礼，仪式；礼节" },
+{ en: "chamber", cn: "n.会议室；房间；腔" },
+{ en: "charity", cn: "n.施舍；慈善事业" },
+{ en: "charming", cn: "a.迷人的，可爱的" },
+{ en: "chase", cn: "n.追逐，追赶，追求" },
+{ en: "cherry", cn: "n.樱桃；樱桃树" },
+{ en: "chill", cn: "vt.使变冷 n.寒冷" },
+{ en: "chimney", cn: "n.烟囱，烟筒；玻璃罩" },
+{ en: "chop", cn: "vt.砍，劈；切细vi.砍" },
+{ en: "circumference", cn: "n.圆周，周长，圆周线" },
+{ en: "citizen", cn: "n.公民；市民，居民" },
+{ en: "civilize", cn: "vt.使文明；教育" },
+{ en: "clasp", cn: "n.扣子，钩子；别针" },
+{ en: "clerk", cn: "n.店员；办事员，职员" },
+{ en: "cliff", cn: "n.悬崖，峭壁" },
+{ en: "cloak", cn: "n.斗篷；覆盖(物)" },
+{ en: "clumsy", cn: "a.笨拙的；愚笨的" },
+{ en: "coast", cn: "n.海岸，海滨(地区)" },
+{ en: "cock", cn: "n.公鸡；雄禽；旋塞" },
+{ en: "coil", cn: "n.(一)卷；线圈 vt.卷" },
+{ en: "collar", cn: "n.衣领，项圈" },
+{ en: "colleague", cn: "n.同事，同僚" },
+{ en: "colonel", cn: "n.陆军上校；中校" },
+{ en: "colony", cn: "n.殖民地；侨居地" },
+{ en: "comb", cn: "n.梳子 vt.梳理" },
+{ en: "commerce", cn: "n.商业，贸易；社交" },
+{ en: "commission", cn: "n.委任状；委员会" },
+{ en: "commit", cn: "vt.犯(错误);干(坏事)" },
+{ en: "committee", cn: "n.委员会；全体委员" },
+{ en: "communism", cn: "n.共产主义" },
+{ en: "communist", cn: "n.共产党员" },
+{ en: "community", cn: "n.社区；社会；公社" },
+{ en: "compel", cn: "vt.强迫，迫使屈服" },
+{ en: "competent", cn: "a.有能力的；应该做的" },
+{ en: "compile", cn: "vt.编辑，编制，搜集" },
+{ en: "comprise", cn: "vt.包含，包括；构成" },
+{ en: "compromise", cn: "n.妥协，和解" },
+{ en: "comrade", cn: "n.同志，亲密的同伴" },
+{ en: "conceal", cn: "vt.把…隐藏起来" },
+{ en: "concerning", cn: "prep.关于" },
+{ en: "condemn", cn: "vt.谴责，指责；判刑" },
+{ en: "condense", cn: "vt.压缩，使缩短" },
+{ en: "confine", cn: "vt.限制；禁闭" },
+{ en: "conflict", cn: "n.争论；冲突；斗争" },
+{ en: "congress", cn: "n.大会；国会，议会" },
+{ en: "conjunction", cn: "n.接合，连接；连接词" },
+{ en: "conquer", cn: "vt.征服，战胜；破除" },
+{ en: "conquest", cn: "n.攻取，征服；克服" },
+{ en: "conscience", cn: "n.良心，道德心" },
+{ en: "consent", cn: "n.同意，赞成 vi.同意" },
+{ en: "consequence", cn: "n.结果，后果" },
+{ en: "consequently", cn: "ad.因此，因而所以" },
+{ en: "constitution", cn: "n.章程；体质；构造" },
+{ en: "consumption", cn: "n.消耗量；消耗" },
+{ en: "contempt", cn: "n.轻蔑；藐视；受辱" },
+{ en: "contest", cn: "vt.争夺，争取；辩驳" },
+{ en: "contract", cn: "n.契约，合同；婚约" },
+{ en: "contradiction", cn: "n.矛盾，不一致否认" },
+{ en: "contrast", cn: "n.对比，对照，悬殊" },
+{ en: "convention", cn: "n.习俗，惯例；公约" },
+{ en: "conventional", cn: "a.普通的；习惯的" },
+{ en: "conversely", cn: "ad.相反地" },
+{ en: "conversion", cn: "n.转变，转化；改变" },
+{ en: "convert", cn: "vt.使转变；使改变" },
+{ en: "convey", cn: "vt.传送；运送；传播" },
+{ en: "coordinate", cn: "vt.使协调，调节" },
+{ en: "copper", cn: "n.铜；铜币，铜制器" },
+{ en: "cordial", cn: "a.真诚的，诚恳的" },
+{ en: "core", cn: "n.果实的心，核心" },
+{ en: "corn", cn: "n.谷物；(英)小麦" },
+{ en: "corporation", cn: "n.公司，企业；社团" },
+{ en: "correspondent", cn: "n.通信者；通讯员" },
+{ en: "corridor", cn: "n.走廊，回廊，通路" },
+{ en: "cottage", cn: "n.村舍，小屋" },
+{ en: "cotton", cn: "n.棉；棉线；棉布" },
+{ en: "council", cn: "n.理事会，委员会" },
+{ en: "coward", cn: "n.懦夫；胆怯者" },
+{ en: "crack", cn: "n.裂缝，裂纹 vi.爆裂" },
+{ en: "craft", cn: "n.工艺；手艺，行业" },
+{ en: "crane", cn: "n.起重机，摄影升降机" },
+{ en: "crawl", cn: "vi.爬，爬行" },
+{ en: "cricket", cn: "n.板球；蟋蟀" },
+{ en: "cripple", cn: "n.跛子；残废的人" },
+{ en: "crisis", cn: "n.危机；存亡之际" },
+{ en: "crow", cn: "n.鸦，乌鸦 vi.啼" },
+{ en: "crown", cn: "n.王冠，冕；花冠" },
+{ en: "crude", cn: "a.简陋的；天然的" },
+{ en: "crust", cn: "n.面包皮；硬外皮" },
+{ en: "cucumber", cn: "n.黄瓜" },
+{ en: "cultivate", cn: "vt.耕；种植；培养" },
+{ en: "cunning", cn: "a.狡猾的，狡诈的" },
+{ en: "curiosity", cn: "n.好奇，好奇心；珍品" },
+{ en: "curl", cn: "n.卷毛；螺旋 vi.卷曲" },
+{ en: "cushion", cn: "n.垫子，坐垫" },
+{ en: "dairy", cn: "n.牛奶场；乳制品" },
+{ en: "dash", cn: "vt.使猛撞；溅 n.猛冲" },
+{ en: "dawn", cn: "n.黎明；开端 vi.破晓" },
+{ en: "decay", cn: "vi.腐烂；衰败 n.腐烂" },
+{ en: "deceit", cn: "n.欺骗，欺诈" },
+{ en: "deceive", cn: "vt.欺骗，蒙蔽，行骗" },
+{ en: "decent", cn: "a.正派的；体面的" },
+{ en: "deduce", cn: "vt.演绎，推论，推断" },
+{ en: "deed", cn: "n.行为；功绩；契约" },
+{ en: "defect", cn: "n.缺点，缺陷，欠缺" },
+{ en: "definite", cn: "a.明确的；肯定的" },
+{ en: "definitely", cn: "ad.一定地，明确地" },
+{ en: "delegation", cn: "n.代表团" },
+{ en: "delicate", cn: "a.纤细的；易碎的" },
+{ en: "delight", cn: "n.快乐 vt.使高兴" },
+{ en: "democracy", cn: "n.民主，民主制" },
+{ en: "democratic", cn: "a.民主的，民主政体的" },
+{ en: "derive", cn: "vt.取得 vi.起源" },
+{ en: "descend", cn: "vi.下来，下降；下倾" },
+{ en: "desperate", cn: "a.拼死的；绝望的" },
+{ en: "despise", cn: "vt.鄙视，蔑视" },
+{ en: "destination", cn: "n.目的地，终点；目标" },
+{ en: "devil", cn: "n.魔鬼，恶魔" },
+{ en: "dew", cn: "n.露，露水" },
+{ en: "dialect", cn: "n.方言，土语，地方话" },
+{ en: "dictate", cn: "vt.&vi.口授；命令" },
+{ en: "dictation", cn: "n.口授笔录，听写" },
+{ en: "digest", cn: "vt.消化；领会 n.文摘" },
+{ en: "dim", cn: "a.昏暗的；朦胧的" },
+{ en: "dip", cn: "vt.浸，蘸 vi.浸一浸" },
+{ en: "discard", cn: "vt.丢弃，抛弃，遗弃" },
+{ en: "disease", cn: "n.病，疾病；病害" },
+{ en: "disguise", cn: "vi.隐瞒，掩埋 n.假装" },
+{ en: "disgust", cn: "n.厌恶，憎恶" },
+{ en: "dishonour", cn: "n.不光彩；丢脸的人" },
+{ en: "dismiss", cn: "vt.不再考虑；解雇" },
+{ en: "disorder", cn: "n.混乱，杂乱；骚乱" },
+{ en: "disposal", cn: "n.丢掉，处理，销毁" },
+{ en: "dispose", cn: "vi.去掉，丢掉；销毁" },
+{ en: "dispute", cn: "vi.争论，争执 n.争论" },
+{ en: "distant", cn: "a.在远处的，疏远的" },
+{ en: "distinct", cn: "a.与其他不同的" },
+{ en: "distress", cn: "n.忧虑，悲伤；不幸" },
+{ en: "ditch", cn: "n.沟，沟渠，渠道" },
+{ en: "diverse", cn: "a.不一样的，相异的" },
+{ en: "divorce", cn: "n.离婚，离异 vi.离婚" },
+{ en: "dock", cn: "n.船坞；码头；船厂" },
+{ en: "domestic", cn: "a.本国的；家庭的" },
+{ en: "donkey", cn: "n.驴；笨蛋" },
+{ en: "dose", cn: "n.剂量，用量；一剂" },
+{ en: "draft", cn: "n.草稿；汇票 vt.起草" },
+{ en: "drain", cn: "vt.排去；放水 n.耗竭" },
+{ en: "drama", cn: "n.一出戏剧，剧本" },
+{ en: "dramatic", cn: "a.引人注目的，戏剧的" },
+{ en: "dread", cn: "n.畏惧；恐怖 vt.惧怕" },
+{ en: "drill", cn: "n.钻头；操练 vi.钻孔" },
+{ en: "drip", cn: "vi.滴下；漏水 n.水滴" },
+{ en: "drought", cn: "n.旱灾，干旱" },
+{ en: "drown", cn: "vi.淹死，溺死" },
+{ en: "drum", cn: "n.鼓；鼓状物，圆桶" },
+{ en: "drunk", cn: "a.醉的；陶醉的" },
+{ en: "dull", cn: "a.枯燥的；不鲜明的" },
+{ en: "dumb", cn: "a.哑的；无言的" },
+{ en: "dump", cn: "vt.倾卸，倾倒；倾销" },
+{ en: "dusk", cn: "n.薄暮，黄昏，幽暗" },
+{ en: "dwelling", cn: "n.住处，寓所" },
+{ en: "dye", cn: "vt.染 n.染料；染色" },
+{ en: "eagle", cn: "n.鹰" },
+{ en: "earnest", cn: "a.认真的，诚恳的" },
+{ en: "echo", cn: "n.回声，反响 vi.重复" },
+{ en: "elaborate", cn: "a.复杂的；精心制作的" },
+{ en: "elbow", cn: "n.肘，肘部；弯管" },
+{ en: "emerge", cn: "vi.出现，涌现；冒出" },
+{ en: "encounter", cn: "vt.遭遇，遇到 n.遭遇" },
+{ en: "endure", cn: "vt.忍受；容忍" },
+{ en: "enormous", cn: "a.巨大的，庞大的" },
+{ en: "entitle", cn: "vt.给…权利(或资格)" },
+{ en: "era", cn: "n.时代，年代；纪元" },
+{ en: "erect", cn: "vt.建造；使竖立" },
+{ en: "evident", cn: "a.明显的，明白的" },
+{ en: "evil", cn: "n.邪恶；祸害 a.坏的" },
+{ en: "exaggerate", cn: "vt.&vi.夸大，夸张" },
+{ en: "exceedingly", cn: "ad.极端地，非常" },
+{ en: "excellent", cn: "a.优秀的，杰出的" },
+{ en: "exclaim", cn: "vi.呼喊；惊叫" },
+{ en: "exclude", cn: "vt.把…排除在外" },
+{ en: "exclusively", cn: "ad.专门地" },
+{ en: "excursion", cn: "n.远足；短途旅行" },
+{ en: "exert", cn: "vt.尽(力)，运用" },
+{ en: "exhaust", cn: "vt.使筋疲力尽；用尽" },
+{ en: "explode", cn: "vt.使爆炸 vi.爆炸" },
+{ en: "exploit", cn: "vt.剥削；利用；开拓" },
+{ en: "expose", cn: "vt.使暴露；揭露" },
+{ en: "exposure", cn: "n.暴露；揭露；曝光" },
+{ en: "express", cn: "vt.表示 n.快车，快递" },
+{ en: "extent", cn: "n.广度；范围；程度" },
+{ en: "exterior", cn: "a.外部的；对外的" },
+{ en: "faculty", cn: "n.才能，能力；系，科" },
+{ en: "faint", cn: "a.微弱的；虚弱的" },
+{ en: "famine", cn: "n.饥荒；严重的缺乏" },
+{ en: "fare", cn: "n.车费，船费，票价" },
+{ en: "farewell", cn: "int.再会 n.告别" },
+{ en: "fatal", cn: "a.致命的；命运的" },
+{ en: "fatigue", cn: "n.疲劳，劳累" },
+{ en: "feasible", cn: "a.可行的；可能的" },
+{ en: "feast", cn: "n.盛宴，筵席；节日" },
+{ en: "federal", cn: "a.联邦的；联盟的" },
+{ en: "feeble", cn: "a.虚弱的；微弱的" },
+{ en: "feedback", cn: "n.回授，反馈，反应" },
+{ en: "fellow", cn: "n.人，家伙；伙伴" },
+{ en: "fence", cn: "n.栅栏" },
+{ en: "fertile", cn: "a.肥沃的；多产的" },
+{ en: "fierce", cn: "a.凶猛的，狂热的" },
+{ en: "flare", cn: "vi.闪耀 vt.使闪亮" },
+{ en: "flavour", cn: "n.味，味道；风味" },
+{ en: "fleet", cn: "n.舰队；船队，机群" },
+{ en: "flesh", cn: "n.肉，肌肉；肉体" },
+{ en: "flock", cn: "n.羊群，群；大量" },
+{ en: "flood", cn: "n.洪水 vt.淹没" },
+{ en: "flourish", cn: "vi.繁荣，茂盛，兴旺" },
+{ en: "flush", cn: "vi.奔流；(脸)发红" },
+{ en: "fold", cn: "vt.折叠；合拢 n.褶" },
+{ en: "folk", cn: "n.人们，家属，亲属" },
+{ en: "foremost", cn: "a.最初的；第一流的" },
+{ en: "fountain", cn: "n.泉水，喷泉；源泉" },
+{ en: "freight", cn: "n.货运；货物；运费" },
+{ en: "frighten", cn: "vt.使惊恐，吓唬" },
+{ en: "frown", cn: "vi.皱眉，蹙额" },
+{ en: "fruitful", cn: "a.多产的；肥沃的" },
+{ en: "funeral", cn: "n.葬礼，丧礼，丧葬" },
+{ en: "furious", cn: "a.狂怒的；狂暴的" },
+{ en: "gallery", cn: "n.长廊，游廊；画廊" },
+{ en: "gang", cn: "n.一帮，一伙" },
+{ en: "gap", cn: "n.缺口；间隔；差距" },
+{ en: "gasp", cn: "vi.气喘，喘息" },
+{ en: "gauge", cn: "vt.量，测量 n.量器" },
+{ en: "gay", cn: "a.快乐的；鲜明的" },
+{ en: "gaze", cn: "vi.凝视，盯，注视" },
+{ en: "generate", cn: "vt.发生；引起；生殖" },
+{ en: "genuine", cn: "a.真的；真正的" },
+{ en: "germ", cn: "n.微生物，细菌，幼芽" },
+{ en: "glitter", cn: "vi.闪闪发光 n.闪光" },
+{ en: "gloomy", cn: "a.黑暗的；令人沮丧的" },
+{ en: "glow", cn: "n.白热光 vi.发白热光" },
+{ en: "grace", cn: "n.优美，文雅；雅致" },
+{ en: "graceful", cn: "a.优美的，优雅的" },
+{ en: "gracious", cn: "a.有礼貌的；仁慈的" },
+{ en: "grant", cn: "n.授给物 vt.授予" },
+{ en: "greedy", cn: "a.贪吃的；贪婪的" },
+{ en: "grieve", cn: "vt.使悲痛 vi.悲痛" },
+{ en: "grind", cn: "vt.磨(碎)；磨快" },
+{ en: "groan", cn: "vi.哼，呻吟 n.呻吟" },
+{ en: "grocer", cn: "n.食品商；杂货商" },
+{ en: "grocery", cn: "n.食品杂货店" },
+{ en: "gross", cn: "a.总的；严重的" },
+{ en: "gulf", cn: "n.海湾" },
+{ en: "gum", cn: "n.口香糖；树胶" },
+{ en: "hall", cn: "n.门厅；过道；会堂" },
+{ en: "halt", cn: "vi.停止；立定 n.停住" },
+{ en: "handful", cn: "n.一把；少数，一小撮" },
+{ en: "hare", cn: "n.野兔" },
+{ en: "haste", cn: "n.急速，急忙；草率" },
+{ en: "hasten", cn: "vt.催促 vi.赶紧" },
+{ en: "hasty", cn: "a.急速的；仓促的" },
+{ en: "hatch", cn: "vt.孵出 vi.(蛋)孵化" },
+{ en: "hawk", cn: "n.鹰，隼" },
+{ en: "hay", cn: "n.干草" },
+{ en: "hazard", cn: "n.危险；公害" },
+{ en: "headquarters", cn: "n.司令部；总部" },
+{ en: "heap", cn: "n.(一)堆；大量" },
+{ en: "hedge", cn: "n.篱笆，树篱；障碍物" },
+{ en: "heel", cn: "n.脚后跟，踵，后跟" },
+{ en: "heir", cn: "n.后嗣，继承人" },
+{ en: "hell", cn: "n.地狱；极大的痛苦" },
+{ en: "herd", cn: "n.兽群，牧群 vt.放牧" },
+{ en: "hollow", cn: "a.空的；空洞的" },
+{ en: "hook", cn: "n.钩，挂钩 vt.钩住" },
+{ en: "horn", cn: "n.号角；警报器；角" },
+{ en: "hostile", cn: "a.敌方的；不友善的" },
+{ en: "household", cn: "n.家庭，户；家务" },
+{ en: "humble", cn: "a.谦逊的；地位低下的" },
+{ en: "humid", cn: "a.湿的，湿气重的" },
+{ en: "hut", cn: "n.小屋，棚屋" },
+{ en: "idle", cn: "a.空闲的；懒散的" },
+{ en: "imitate", cn: "vt.模仿，仿效；仿制" },
+{ en: "immense", cn: "a.巨大的；极好的" },
+{ en: "immigrant", cn: "n.移民 a.移民的" },
+{ en: "impose", cn: "vt.把…强加；征(税)" },
+{ en: "imprison", cn: "vt.关押，监禁；限制" },
+{ en: "incident", cn: "n.发生的事；事件" },
+{ en: "indifferent", cn: "a.冷漠的；不积极的" },
+{ en: "indignant", cn: "a.愤慨的，义愤的" },
+{ en: "indispensable", cn: "a.必不可少的，必需的" },
+{ en: "industrialize", cn: "vt.使工业化" },
+{ en: "inefficient", cn: "a.效率低的，无能的" },
+{ en: "inevitable", cn: "a.不可避免的，必然的" },
+{ en: "infant", cn: "n.婴儿 a.婴儿的" },
+{ en: "infer", cn: "vt.推论，推断；猜想" },
+{ en: "inferior", cn: "a.下等的；劣等的" },
+{ en: "inhabit", cn: "vt.居住于，栖息于" },
+{ en: "inhabitant", cn: "n.居民，住户" },
+{ en: "inherit", cn: "vt.继承(传统等)" },
+{ en: "inn", cn: "n.小旅店；小酒店" },
+{ en: "innocent", cn: "a.清白的，幼稚的" },
+{ en: "inquire", cn: "vt.打听，询问；调查" },
+{ en: "inquiry", cn: "n.询问，打听；调查" },
+{ en: "instinct", cn: "n.本能；直觉；生性" },
+{ en: "institution", cn: "n.协会；制度，习俗" },
+{ en: "insult", cn: "vt.&n.侮辱，凌辱" },
+{ en: "intense", cn: "a.强烈的；紧张的" },
+{ en: "intensive", cn: "a.加强的；精耕细作的" },
+{ en: "intermediate", cn: "a.中间的；中级的" },
+{ en: "internal", cn: "a.内的；国内的" },
+{ en: "interpret", cn: "vt.解释，说明；口译" },
+{ en: "interpretation", cn: "n.解释；口译" },
+{ en: "interpreter", cn: "n.译员，口译者" },
+{ en: "intimate", cn: "a.亲密的；个人的" },
+{ en: "invade", cn: "vt.入侵，侵略；侵袭" },
+{ en: "invasion", cn: "n.入侵，侵略；侵犯" },
+{ en: "invest", cn: "vt.投资；投入" },
+{ en: "investment", cn: "n.投资，投资额，投入" },
+{ en: "jail", cn: "n.监狱 vi.监禁" },
+{ en: "jaw", cn: "n.颌，颚" },
+{ en: "jealous", cn: "a.妒忌的；猜疑的" },
+{ en: "jewish", cn: "a.犹太人的" },
+{ en: "jolly", cn: "a.快活的；令人高兴的" },
+{ en: "jury", cn: "n.陪审团；评奖团" },
+{ en: "keen", cn: "a.热心的；激烈的" },
+{ en: "kettle", cn: "n.水壶，水锅" },
+{ en: "kneel", cn: "vi.跪，跪下，跪着" },
+{ en: "knit", cn: "vt.把…编结 vi.编织" },
+{ en: "knob", cn: "n.门把，拉手；旋纽" },
+{ en: "knot", cn: "n.(绳的)结，(树的)节" },
+{ en: "lace", cn: "n.鞋带，系带；花边" },
+{ en: "lag", cn: "vi.走得慢 n.落后" },
+{ en: "lame", cn: "a.跛的；瘸的，残废的" },
+{ en: "lane", cn: "n.(乡间)小路；跑道" },
+{ en: "lantern", cn: "n.提灯，灯笼" },
+{ en: "lap", cn: "n.膝部；一圈" },
+{ en: "lavatory", cn: "n.盥洗室，厕所" },
+{ en: "lawn", cn: "n.草地，草坪，草场" },
+{ en: "lay", cn: "vt.置放；铺设；设置" },
+{ en: "league", cn: "n.同盟，联盟；联合会" },
+{ en: "lessen", cn: "vt.减少，减轻；缩小" },
+{ en: "lest", cn: "conj.惟恐，以免" },
+{ en: "lever", cn: "n.杆，杠杆；控制杆" },
+{ en: "liable", cn: "a.易于…的；可能的" },
+{ en: "liar", cn: "n.说谎的人" },
+{ en: "liberal", cn: "a.心胸宽大的；慷慨的" },
+{ en: "liberate", cn: "vt.解放；释放" },
+{ en: "liberation", cn: "n.解放" },
+{ en: "liberty", cn: "n.自由；释放；许可" },
+{ en: "lick", cn: "vt.舔；舔吃" },
+{ en: "lid", cn: "n.盖子，盖，囊盖" },
+{ en: "lieutenant", cn: "n.陆军中尉；副职官员" },
+{ en: "likewise", cn: "ad.同样地；也，又" },
+{ en: "limb", cn: "n.肢，臂，翼；树枝" },
+{ en: "linen", cn: "n.亚麻布；亚麻织物" },
+{ en: "liner", cn: "n.班船，班机" },
+{ en: "liquor", cn: "n.酒；溶液，液剂" },
+{ en: "liver", cn: "n.肝；肝脏" },
+{ en: "loaf", cn: "n.一条面包，一个面包" },
+{ en: "locomotive", cn: "n.火车头，机车" },
+{ en: "lodge", cn: "vi.暂住，借宿，投宿" },
+{ en: "lord", cn: "n.贵族；上帝，基督" },
+{ en: "lorry", cn: "n.运货汽车，卡车" },
+{ en: "lumber", cn: "n.木材；木料；制材" },
+{ en: "lump", cn: "n.团，块；肿块" },
+{ en: "lung", cn: "n.肺脏，肺" },
+{ en: "luxury", cn: "n.奢侈，奢华；奢侈品" },
+{ en: "magnificent", cn: "n.壮丽的；华丽的" },
+{ en: "maid", cn: "n.女佣，女仆；少女" },
+{ en: "manly", cn: "a.男子气概的，果断的" },
+{ en: "manual", cn: "a.体力的 n.手册" },
+{ en: "marvelous", cn: "a.奇迹般的；了不起的" },
+{ en: "mask", cn: "n.面具；伪装 vt.掩饰" },
+{ en: "mass", cn: "n.众多；团；群众" },
+{ en: "masterpiece", cn: "n.杰作，名著" },
+{ en: "mat", cn: "n.席子；草席；垫子" },
+{ en: "mate", cn: "n.伙伴，同事；配偶" },
+{ en: "mature", cn: "a.成熟的 vt.使成熟" },
+{ en: "meadow", cn: "n.草地，牧草地" },
+{ en: "Mediterranean", cn: "n.地中海 a.地中海的" },
+{ en: "mental", cn: "a.智力的；精神的" },
+{ en: "Mercury", cn: "n.水星" },
+{ en: "merit", cn: "n.长处，优点；功过" },
+{ en: "mess", cn: "n.混乱，混杂，肮脏" },
+{ en: "midst", cn: "n.中部，中间，当中" },
+{ en: "might", cn: "n.力量，威力，能力" },
+{ en: "military", cn: "a.军事的；军人的" },
+{ en: "mill", cn: "n.磨坊；制造厂" },
+{ en: "miracle", cn: "n.奇迹，令人惊奇的人" },
+{ en: "miserable", cn: "a.痛苦的，悲惨的" },
+{ en: "missile", cn: "n.发射物；导弹" },
+{ en: "mist", cn: "n.薄雾" },
+{ en: "mistress", cn: "n.女主人；夫人" },
+{ en: "moan", cn: "n.呻吟声 vi.呻吟" },
+{ en: "mode", cn: "n.方式，样式" },
+{ en: "moderate", cn: "a.温和的；有节制的" },
+{ en: "modest", cn: "a.有节制的；谦虚的" },
+{ en: "monument", cn: "n.纪念碑；纪念馆" },
+{ en: "moral", cn: "a.道德的；合乎道德的" },
+{ en: "mortal", cn: "a.终有一死的；致死的" },
+{ en: "mosquito", cn: "n.蚊子" },
+{ en: "mourn", cn: "vi.哀痛，哀悼" },
+{ en: "mouthful", cn: "n.满口，一口，少量" },
+{ en: "mud", cn: "n.软泥，泥浆" },
+{ en: "muddy", cn: "a.多泥的，泥泞的" },
+{ en: "mug", cn: "n.大杯" },
+{ en: "mute", cn: "a.缄默的 n.哑巴" },
+{ en: "mutter", cn: "vi.轻声低语；抱怨" },
+{ en: "mutton", cn: "n.羊肉" },
+{ en: "mutual", cn: "a.相互的；共同的" },
+{ en: "naked", cn: "a.裸体的；无遮敝的" },
+{ en: "nap", cn: "n.小睡，打盹，瞌睡" },
+{ en: "nasty", cn: "a.龌龊的；淫猥的" },
+{ en: "navigation", cn: "n.航行；航海术；导航" },
+{ en: "neat", cn: "a.整洁的；熟练的" },
+{ en: "needle", cn: "n.针，缝补，编织针" },
+{ en: "Negro", cn: "n.黑人" },
+{ en: "nephew", cn: "n.侄子，外甥" },
+{ en: "nerve", cn: "n.神经；勇敢，胆量" },
+{ en: "newly", cn: "ad.新近，最近" },
+{ en: "niece", cn: "n.侄女，外甥女" },
+{ en: "nitrogen", cn: "n.氮" },
+{ en: "noble", cn: "a.贵族的；高尚的" },
+{ en: "nonsense", cn: "n.胡说，废话" },
+{ en: "noticeable", cn: "a.显而易见的；重要的" },
+{ en: "nuisance", cn: "n.讨厌的东西" },
+{ en: "oak", cn: "n.栎属植物；栎木" },
+{ en: "oar", cn: "n.浆，橹" },
+{ en: "oblige", cn: "vt.迫使；施恩惠于" },
+{ en: "obstacle", cn: "n.障碍，障碍物，妨害" },
+{ en: "occurrence", cn: "n.发生，出现；事件" },
+{ en: "odour", cn: "n.气味，香气；味" },
+{ en: "offend", cn: "vt.冒犯 vi.犯过错" },
+{ en: "opponent", cn: "n.对手，敌手；对抗者" },
+{ en: "oppress", cn: "vt.压迫，压制；压抑" },
+{ en: "orchestra", cn: "n.管弦乐队" },
+{ en: "organism", cn: "n.生物体；有机体" },
+{ en: "oriental", cn: "a.东方的；东方国家的" },
+{ en: "ornament", cn: "n.装饰物；装饰" },
+{ en: "orphan", cn: "n.孤儿" },
+{ en: "outlet", cn: "n.出口，出路；排遣" },
+{ en: "output", cn: "n.产量；输出量；输出" },
+{ en: "outset", cn: "n.开始，开端" },
+{ en: "outskirt", cn: "n.外边，郊区" },
+{ en: "overlook", cn: "vt.眺望；看漏；放任" },
+{ en: "overtake", cn: "vt.追上，赶上；压倒" },
+{ en: "overtime", cn: "a.超时的，加班的" },
+{ en: "owl", cn: "n.猫头鹰，枭" },
+{ en: "ownership", cn: "n.所有(权)，所有制" },
+{ en: "phenomenon", cn: "n.现象" },
+{ en: "philosopher", cn: "n.哲学家" },
+{ en: "philosophy", cn: "n.哲学；哲理；人生观" },
+{ en: "physician", cn: "n.医生，内科医生" },
+{ en: "pierce", cn: "vt.剌穿 vi.穿入" },
+{ en: "pile", cn: "n.堆 vt.堆叠，累积" },
+{ en: "pill", cn: "n.药丸，丸剂" },
+{ en: "pillar", cn: "n.柱，柱子；栋梁" },
+{ en: "pilot", cn: "n.领航员；飞行员" },
+{ en: "pinch", cn: "vt.捏，拧，掐掉" },
+{ en: "pine", cn: "n.松树，松木" },
+{ en: "pint", cn: "n.品脱" },
+{ en: "pioneer", cn: "n.拓荒者；先驱者" },
+{ en: "pistol", cn: "n.手枪" },
+{ en: "pit", cn: "n.坑，地坑；煤矿" },
+{ en: "pitch", cn: "n.沥青" },
+{ en: "pitch", cn: "vt.投，掷 vi.投掷" },
+{ en: "plantation", cn: "n.种植园；栽植" },
+{ en: "plentiful", cn: "a.丰富的，富裕的" },
+{ en: "plenty", cn: "n.丰富，充足，大量" },
+{ en: "plot", cn: "n.小块土地 vt.密谋" },
+{ en: "plough", cn: "n.犁 vt.&vi.犁，耕" },
+{ en: "pluck", cn: "vt.采，摘；拉下 n.拉" },
+{ en: "plug", cn: "n.塞子；插头 vt.塞" },
+{ en: "plunge", cn: "vt.使投入；使陷入" },
+{ en: "plural", cn: "a.复数的 n.复数" },
+{ en: "poison", cn: "n.毒，毒药 vt.毒害" },
+{ en: "poisonous", cn: "a.有毒的，有害的" },
+{ en: "polish", cn: "vt.磨光；使优美" },
+{ en: "political", cn: "a.政治的，政治上的" },
+{ en: "politician", cn: "n.政治家；政客" },
+{ en: "politics", cn: "n.政治，政治学；政纲" },
+{ en: "pool", cn: "n.共用物 vt.共有" },
+{ en: "porch", cn: "n.门廊，入口处" },
+{ en: "pork", cn: "n.猪肉" },
+{ en: "porridge", cn: "n.粥，麦片粥" },
+{ en: "port", cn: "n.港，港口" },
+{ en: "portable", cn: "a.轻便的；手提的" },
+{ en: "porter", cn: "n.搬运工人" },
+{ en: "portion", cn: "n.一部分；一分" },
+{ en: "portrait", cn: "n.消像，画像" },
+{ en: "possess", cn: "vt.占用，拥有(财产)" },
+{ en: "possession", cn: "n.有，所有；占有物" },
+{ en: "post", cn: "n.柱，桩，杆 vt.贴出" },
+{ en: "post", cn: "n.岗位，哨所；职位" },
+{ en: "postage", cn: "n.邮费，邮资" },
+{ en: "postpone", cn: "vt.延迟，推迟，延缓" },
+{ en: "pot", cn: "n.锅，壶，罐，盆" },
+{ en: "pound", cn: "vt.捣碎；舂烂；猛击" },
+{ en: "pour", cn: "vt.灌，倒 vi.倾泻" },
+{ en: "poverty", cn: "n.贫穷，贫困" },
+{ en: "powder", cn: "n.粉末；药粉；火药" },
+{ en: "precaution", cn: "n.预防；警惕" },
+{ en: "preceding", cn: "a.在前的；在先的" },
+{ en: "preface", cn: "n.序言，前言，引语" },
+{ en: "prejudice", cn: "n.偏见，成见" },
+{ en: "preliminary", cn: "a.预备的，初步的" },
+{ en: "premier", cn: "n.总理，首相" },
+{ en: "preposition", cn: "n.前置词，介词" },
+{ en: "prescribe", cn: "vt.命令；处(方)" },
+{ en: "preserve", cn: "vt.保护；保存；腌渍" },
+{ en: "prevail", cn: "vi.胜，优胜；流行" },
+{ en: "priest", cn: "n.教士，牧师，神父" },
+{ en: "primarily", cn: "ad.首先；主要地" },
+{ en: "prime", cn: "a.首要的 n.春，青春" },
+{ en: "primitive", cn: "a.原始的；粗糙的" },
+{ en: "principal", cn: "a.主要的 n.负责人" },
+{ en: "prior", cn: "a.在先的；优先的" },
+{ en: "privilege", cn: "n.特权，优惠" },
+{ en: "proceed", cn: "vi.进行；继续进行" },
+{ en: "procession", cn: "n.队伍，行列" },
+{ en: "proclaim", cn: "vt.宣告，宣布；表明" },
+{ en: "progress", cn: "n.前进，进展；进步" },
+{ en: "progressive", cn: "a.进步的；向前进的" },
+{ en: "prohibit", cn: "vt.禁止，阻止" },
+{ en: "prominent", cn: "a.实起的；突出的" },
+{ en: "prompt", cn: "a.及时的 vt.敦促" },
+{ en: "pronoun", cn: "n.代名词" },
+{ en: "pronounce", cn: "vt.发…的音；宣布" },
+{ en: "pronunciation", cn: "n.发音，发音法" },
+{ en: "property", cn: "n.财产，资产；性质" },
+{ en: "proposal", cn: "n.提议，建议；求婚" },
+{ en: "propose", cn: "vt.提议 vi.求婚" },
+{ en: "prospect", cn: "n.展望；前景，前程" },
+{ en: "prosperity", cn: "n.繁荣；昌盛，兴旺" },
+{ en: "prosperous", cn: "a.繁荣的，昌盛的" },
+{ en: "protein", cn: "n.蛋白质，朊" },
+{ en: "protest", cn: "vt.&vi.&n.抗议" },
+{ en: "provide", cn: "vt.提供；装备，供给" },
+{ en: "provided", cn: "conj.以…为条件" },
+{ en: "province", cn: "n.省；领域，部门" },
+{ en: "provision", cn: "n.供应；预备；存粮" },
+{ en: "psychological", cn: "a.心理的，心理学的" },
+{ en: "puff", cn: "n.(一)喷，(一)吹" },
+{ en: "pulse", cn: "n.脉搏；脉冲，脉动" },
+{ en: "punch", cn: "vt.冲出 n.冲压机" },
+{ en: "punch", cn: "vt.用拳猛击 n.拳打" },
+{ en: "punctual", cn: "a.严守时刻的；准时的" },
+{ en: "punish", cn: "vt.罚，惩罚，处罚" },
+{ en: "punishment", cn: "n.罚，惩罚，处罚" },
+{ en: "pupil", cn: "n.学生，小学生" },
+{ en: "pupil", cn: "n.瞳孔" },
+{ en: "puppet", cn: "n.木偶，玩偶；傀儡" },
+{ en: "purify", cn: "vt.使纯净，使洁净" },
+{ en: "purity", cn: "n.纯净；纯洁" },
+{ en: "pursue", cn: "vt.追赶，追踪；进行" },
+{ en: "pursuit", cn: "n.追赶；追求；事务" },
+{ en: "puzzle", cn: "n.难题；谜 vi.使迷惑" },
+{ en: "qualify", cn: "vt.使具有资格" },
+{ en: "quarrel", cn: "n.争吵，吵架，口角" },
+{ en: "quart", cn: "n.夸脱(=2品脱)" },
+{ en: "quarterly", cn: "a.季度的 ad.季度地" },
+{ en: "queer", cn: "a.奇怪的，古怪的" },
+{ en: "quit", cn: "vt.离开，退出；停止" },
+{ en: "quite", cn: "ad.完全；相当；的确" },
+{ en: "quiz", cn: "n.小型考试，测验" },
+{ en: "quotation", cn: "n.引用；引文；报价单" },
+{ en: "quote", cn: "vt.引用，引证；报价" },
+{ en: "race", cn: "n.人种，种族，民族" },
+{ en: "racial", cn: "a.种族的，人种的" },
+{ en: "rack", cn: "n.搁物架；行李架" },
+{ en: "racket", cn: "n.球拍" },
+{ en: "radiate", cn: "vi.发射光线；辐射" },
+{ en: "radioactive", cn: "a.放射性的" },
+{ en: "radioactivity", cn: "n.放射性，放射(现象)" },
+{ en: "radish", cn: "n.小萝卜" },
+{ en: "rag", cn: "n.破布，碎布，抹布" },
+{ en: "rage", cn: "n.(一阵)狂怒，盛怒" },
+{ en: "raid", cn: "n.袭击；突然搜查" },
+{ en: "rail", cn: "n.横条，横杆；铁轨" },
+{ en: "rake", cn: "n.耙子 vi.耙；搜索" },
+{ en: "rank", cn: "n.排，横行；社会阶层" },
+{ en: "rational", cn: "a.理性的；出于理性的" },
+{ en: "raw", cn: "a.未煮过的；未加工的" },
+{ en: "razor", cn: "n.剃刀" },
+{ en: "readily", cn: "ad.乐意地；无困难地" },
+{ en: "realm", cn: "n.王国，国土；领域" },
+{ en: "reap", cn: "vt.&vi.收割，收获" },
+{ en: "rear", cn: "vt.抚养，培养；栽种" },
+{ en: "rebel", cn: "vi.造反 n.造反者" },
+{ en: "rebellion", cn: "n.造反；叛乱；反抗" },
+{ en: "receipt", cn: "n.收到；收条，收据" },
+{ en: "reception", cn: "n.接待；招待会；接受" },
+{ en: "recite", cn: "vt.&vi.背诵，朗诵" },
+{ en: "recognition", cn: "n.认出，识别；承认" },
+{ en: "recollect", cn: "vt.回忆，追忆，想起" },
+{ en: "reed", cn: "n.芦苇，芦杆，芦丛" },
+{ en: "reel", cn: "n.卷轴，卷筒" },
+{ en: "refine", cn: "vt.&vi.精炼，提纯" },
+{ en: "reflexion", cn: "n.反射；映象；反映" },
+{ en: "reform", cn: "vt.&n.改革，改良" },
+{ en: "refreshment", cn: "n.茶点，点心，便餐" },
+{ en: "refrigerator", cn: "n.冰箱，冷藏库" },
+{ en: "refuge", cn: "n.避难，庇护；庇护者" },
+{ en: "refusal", cn: "n.拒绝" },
+{ en: "refute", cn: "vt.驳斥，反驳，驳倒" },
+{ en: "regulate", cn: "vt.管理，控制；调整" },
+{ en: "regulation", cn: "n.规则，规章；管理" },
+{ en: "rehearsal", cn: "n.排练，排演；练习" },
+{ en: "reign", cn: "n.君主统治；支配" },
+{ en: "rein", cn: "n.缰绳 vi.驾驭，控制" },
+{ en: "rejoice", cn: "vi.欣喜，高兴" },
+{ en: "relevant", cn: "a.有关的，贴切的" },
+{ en: "relief", cn: "n.减轻；救济；援救" },
+{ en: "relieve", cn: "vt.减轻，解除" },
+{ en: "reluctant", cn: "a.不愿的，勉强的" },
+{ en: "remark", cn: "vt.&vi.&n.评论，谈论" },
+{ en: "remarkable", cn: "a.异常的，非凡的" },
+{ en: "remedy", cn: "n.&vt.治疗；补救" },
+{ en: "remote", cn: "a.相隔很远的；冷淡的" },
+{ en: "removal", cn: "n.移动；迁移；除掉" },
+{ en: "render", cn: "vt.表示，给予；使得" },
+{ en: "repent", cn: "vi.悔悟，悔改vt.后悔" },
+{ en: "repetition", cn: "n.重复，反复" },
+{ en: "reproach", cn: "vt.&n.责备，指责" },
+{ en: "reproduce", cn: "vt.&vi.繁殖，生殖" },
+{ en: "republican", cn: "a.共和国的" },
+{ en: "reputation", cn: "n.名誉，名声；好名声" },
+{ en: "resemble", cn: "vt.像，类似" },
+{ en: "reserve", cn: "vt.储备，保留；预定" },
+{ en: "reservior", cn: "n.水库；蓄水池" },
+{ en: "residence", cn: "n.居住；驻扎；住处" },
+{ en: "resident", cn: "a.居住的 n.居民" },
+{ en: "resign", cn: "vt.放弃 vi.辞职" },
+{ en: "resignation", cn: "n.放弃，辞职，反抗" },
+{ en: "resolution", cn: "n.坚决，坚定；决定" },
+{ en: "resolve", cn: "vt.解决；决心 n.决心" },
+{ en: "resort", cn: "vi.&n.求助，凭借" },
+{ en: "respective", cn: "a.各自的，各个的" },
+{ en: "respectively", cn: "ad.各自地，分别地" },
+{ en: "restless", cn: "a.不安定的，焦虑的" },
+{ en: "restore", cn: "vt.恢复；归还；修补" },
+{ en: "restrain", cn: "vt.抑制，遏制；限制" },
+{ en: "restraint", cn: "n.抑制；遏制；克制" },
+{ en: "restrict", cn: "vt.限制，限定，约束" },
+{ en: "restriction", cn: "n.限制，限定，约束" },
+{ en: "resume", cn: "vt.恢复；重新开始" },
+{ en: "retreat", cn: "vi.(被迫)退却，后退" },
+{ en: "reveal", cn: "vt.展现；揭示，揭露" },
+{ en: "revenge", cn: "vt.替…报仇 n.报仇" },
+{ en: "reverse", cn: "vt.颠倒，翻转 n.背面" },
+{ en: "revise", cn: "vt.修订，校订；修改" },
+{ en: "revolt", cn: "vi.&n.反抗，造反" },
+{ en: "rib", cn: "n.肋，肋骨" },
+{ en: "ribbon", cn: "n.缎带，丝带；带" },
+{ en: "rid", cn: "vt.使摆脱，使去掉" },
+{ en: "riddle", cn: "n.谜，谜语" },
+{ en: "ridge", cn: "n.脊；岭，山脉；垄" },
+{ en: "ridiculous", cn: "a.荒谬的，可笑的" },
+{ en: "rifle", cn: "n.步枪，来复枪" },
+{ en: "ripe", cn: "a.熟的；时机成熟的" },
+{ en: "ripen", cn: "vt.使熟 vi.成熟" },
+{ en: "rival", cn: "n.竞争者 a.竞争的" },
+{ en: "roar", cn: "vi.吼叫；呼喊 n.吼" },
+{ en: "roast", cn: "vt.&vi.烤，炙，烘" },
+{ en: "rob", cn: "vt.&vi.抢劫；劫掠" },
+{ en: "robber", cn: "n.强盗，盗贼" },
+{ en: "robbery", cn: "n.抢劫，劫掠，盗取" },
+{ en: "robe", cn: "n.长袍，长衣，浴衣" },
+{ en: "rot", cn: "vt.烂，腐坏 n.腐烂" },
+{ en: "rotary", cn: "a.旋转的，转动的" },
+{ en: "rotten", cn: "a.腐烂的，发臭的" },
+{ en: "rouse", cn: "vt.唤醒，唤起；惊起" },
+{ en: "route", cn: "n.路，路线，路程" },
+{ en: "routine", cn: "n.例行公事 a.日常的" },
+{ en: "royal", cn: "a.王的；皇家的" },
+{ en: "rub", cn: "vt.摩擦，擦 vi.摩擦" },
+{ en: "rude", cn: "a.加工粗糙的；粗野的" },
+{ en: "rug", cn: "n.小地毯；毛毯" },
+{ en: "ruin", cn: "n.毁灭；废墟 vt.毁坏" },
+{ en: "rumour", cn: "n.谣言，谣传，传闻" },
+{ en: "rural", cn: "a.农村的，田园的" },
+{ en: "rust", cn: "n.锈 vi.生锈，氧化" },
+{ en: "rusty", cn: "a.生锈的；变迟钝的" },
+{ en: "sack", cn: "n.袋，麻袋；开除" },
+{ en: "sacred", cn: "a.上帝的；神圣的" },
+{ en: "sacrifice", cn: "n.&vt.牺牲；南祭" },
+{ en: "saddle", cn: "n.鞍子，马鞍" },
+{ en: "sail", cn: "n.帆；船 vi.航行" },
+{ en: "saint", cn: "n.圣徒；基督教徒" },
+{ en: "sake", cn: "n.缘故，理由" },
+{ en: "salute", cn: "n.招呼，行礼 vi.行礼" },
+{ en: "sauce", cn: "n.调味汁，酱汁" },
+{ en: "saucer", cn: "n.茶托，浅碟" },
+{ en: "sausage", cn: "n.香肠，腊肠" },
+{ en: "scar", cn: "n.伤疤，伤痕；创伤" },
+{ en: "scarce", cn: "a.缺乏的；希有的" },
+{ en: "scarcely", cn: "ad.仅仅；几乎不" },
+{ en: "scarf", cn: "n.围巾，头巾；领带" },
+{ en: "scatter", cn: "vt.使消散；撒；散播" },
+{ en: "scene", cn: "n.发生地点；道具" },
+{ en: "scenery", cn: "n.舞台布景；风景" },
+{ en: "scent", cn: "n.气味，香味；香水" },
+{ en: "scheme", cn: "n.计划，规划；诡计" },
+{ en: "scholar", cn: "n.学者(尤指文学方面)" },
+{ en: "scissors", cn: "n.剪刀，剪子" },
+{ en: "scold", cn: "vi.责骂 vt.申斥" },
+{ en: "scope", cn: "n.范围；余地，机会" },
+{ en: "scorn", cn: "n.轻蔑；嘲笑 vt.轻蔑" },
+{ en: "scout", cn: "n.侦察员，侦察机" },
+{ en: "scrape", cn: "vt.&vi.&n.刮，擦" },
+{ en: "scratch", cn: "vt.&vi.&n.搔；抓" },
+{ en: "scream", cn: "vi.尖叫；呼啸" },
+{ en: "screw", cn: "n.螺旋，螺丝 vt.拧紧" },
+{ en: "seal", cn: "n.封蜡；印记 vt.封" },
+{ en: "seal", cn: "n.海豹" },
+{ en: "seaman", cn: "n.海员，水手；水兵" },
+{ en: "seaport", cn: "n.海港，港市" },
+{ en: "seed", cn: "n.种(子)，籽，萌芽" },
+{ en: "seize", cn: "vt.抓住，逮捕；夺取" },
+{ en: "senate", cn: "n.参议院，上院" },
+{ en: "senior", cn: "a.年少的；地位较高的" },
+{ en: "sentence", cn: "n.判决；句子 vt.宣判" },
+{ en: "servant", cn: "n.仆人，佣人，雇工" },
+{ en: "session", cn: "n.会议，一段时间" },
+{ en: "severe", cn: "a.严格的；严厉的" },
+{ en: "severely", cn: "ad.严厉地，严格地" },
+{ en: "sew", cn: "vt.缝制 vi.缝纫" },
+{ en: "shade", cn: "n.荫；遮光物 vi.荫蔽" },
+{ en: "shady", cn: "a.成荫的，阴凉的" },
+{ en: "shallow", cn: "a.浅的；浅薄的" },
+{ en: "shave", cn: "vt.剃，刮 vi.修面" },
+{ en: "shed", cn: "vt.流出；散发；脱落" },
+{ en: "shed", cn: "n.棚，小屋；贷棚" },
+{ en: "shelf", cn: "n.搁板，架子" },
+{ en: "shell", cn: "n.壳；贝壳；炮弹" },
+{ en: "shelter", cn: "n.隐蔽处；掩蔽，庇护" },
+{ en: "shepherd", cn: "n.牧羊人，羊倌" },
+{ en: "shield", cn: "n.盾；防护物 vt.保护" },
+{ en: "shilling", cn: "n.先令" },
+{ en: "shiver", cn: "vi.颤抖，哆嗦 n.冷颤" },
+{ en: "shock", cn: "n.冲击；震惊 vi.震动" },
+{ en: "shore", cn: "n.滨，岸" },
+{ en: "shower", cn: "n.阵雨；(一)阵；淋浴" },
+{ en: "shriek", cn: "vi.尖声喊叫 n.尖叫声" },
+{ en: "sigh", cn: "n.&vi.叹气，叹息" },
+{ en: "sign", cn: "n.符号；招牌 n.签名" },
+{ en: "signal", cn: "n.信号 vi.发信号" },
+{ en: "signature", cn: "n.署名，签字，签名" },
+{ en: "silly", cn: "a.傻的，愚蠢的" },
+{ en: "sin", cn: "n.罪，罪孽 vi.犯罪" },
+{ en: "skate", cn: "n.冰鞋；滑冰 vi.滑冰" },
+{ en: "ski", cn: "n.滑橇 vi.滑雪" },
+{ en: "slam", cn: "vt.使劲关，砰地放下" },
+{ en: "sleeve", cn: "n.袖子，袖套" },
+{ en: "slender", cn: "a.细长的；微薄的" },
+{ en: "slice", cn: "n.薄片，切片；部分" },
+{ en: "slide", cn: "vi.滑 vt.使滑动 n.滑" },
+{ en: "slip", cn: "vi.滑跤；滑落；溜" },
+{ en: "slipper", cn: "n.拖鞋，便鞋" },
+{ en: "slippery", cn: "a.滑的，使人滑跤的" },
+{ en: "slit", cn: "n.裂缝 vt.切开，撕开" },
+{ en: "slogan", cn: "n.标语，口号" },
+{ en: "slum", cn: "n.贫民窟，贫民区" },
+{ en: "sly", cn: "a.狡猾的；躲躲闪闪的" },
+{ en: "smog", cn: "n.烟雾" },
+{ en: "soak", cn: "vt.浸，泡 vi.浸泡" },
+{ en: "sob", cn: "vi.&n.啜泣，呜咽" },
+{ en: "sober", cn: "a.清醒的；适度的" },
+{ en: "social", cn: "a.社会的；社交的" },
+{ en: "socialism", cn: "n.社会主义" },
+{ en: "socialist", cn: "a.社会主义的" },
+{ en: "sock", cn: "n.短袜" },
+{ en: "sole", cn: "n.脚底，鞋底，袜底" },
+{ en: "sole", cn: "a.单独的，唯一的" },
+{ en: "solely", cn: "ad.单独地，唯一地" },
+{ en: "solemn", cn: "a.庄严的；隆重的" },
+{ en: "soluble", cn: "a.可溶的；可以解决的" },
+{ en: "sophisticated", cn: "a.老于世故的；高级的" },
+{ en: "sore", cn: "a.痛的；恼火的 n.疮" },
+{ en: "sour", cn: "a.酸的；脾气坏的" },
+{ en: "sow", cn: "vt.播(种) vi.播种" },
+{ en: "spacecraft", cn: "n.航天器，宇宙飞船" },
+{ en: "spaceship", cn: "n.航天飞船" },
+{ en: "spade", cn: "n.铲，铁锹" },
+{ en: "span", cn: "n.跨距；一段时间" },
+{ en: "spare", cn: "vt.节约 a.多余的" },
+{ en: "sparkle", cn: "vi.发火花 vt.使闪耀" },
+{ en: "sparrow", cn: "n.麻雀" },
+{ en: "spear", cn: "n.矛，枪" },
+{ en: "specialist", cn: "n.专家" },
+{ en: "speciality", cn: "n.专业，特长；特产" },
+{ en: "specialize", cn: "vi.成为…专家；专攻" },
+{ en: "specific", cn: "a.特有的；具体的" },
+{ en: "specify", cn: "vi.指定，详细说明" },
+{ en: "spectacle", cn: "n.光景，景象；眼镜" },
+{ en: "spill", cn: "vt.使溢出 vi.溢出" },
+{ en: "spin", cn: "vt.纺；使旋转 n.旋转" },
+{ en: "spiritual", cn: "a.精神的，心灵的" },
+{ en: "spit", cn: "vi.吐 vi.吐唾沫" },
+{ en: "splash", cn: "vt.&n.溅，泼，飞溅" },
+{ en: "splendid", cn: "a.壮丽的；显著的" },
+{ en: "split", cn: "vt.劈开 vi.被劈开" },
+{ en: "spoil", cn: "vt.损坏，糟蹋；宠坏" },
+{ en: "sponge", cn: "n.海绵" },
+{ en: "sponsor", cn: "n.发起者 vt.发起" },
+{ en: "spontaneous", cn: "a.自发的；本能的" },
+{ en: "spoon", cn: "n.匙，调羹" },
+{ en: "spot", cn: "n.点，斑点；地点" },
+{ en: "spray", cn: "n.浪花；喷雾 vt.喷" },
+{ en: "spring", cn: "vi.跳，跃 n.跳跃；泉" },
+{ en: "sprinkle", cn: "n.洒，撒；小雨" },
+{ en: "spur", cn: "n.刺激物 vt.刺激" },
+{ en: "spy", cn: "n.间谍，特务 vt.侦察" },
+{ en: "squeeze", cn: "vt.&vi.榨，挤；压榨" },
+{ en: "squirrel", cn: "n.松鼠" },
+{ en: "stab", cn: "vt.&vi.&n.刺，戳" },
+{ en: "stable", cn: "n.厩，马厩，牛棚" },
+{ en: "stack", cn: "n.堆，垛 vt.堆积" },
+{ en: "staff", cn: "n.工作人员；参谋" },
+{ en: "stage", cn: "n.舞台；戏剧；阶段" },
+{ en: "stain", cn: "vt.沾污；给…着色" },
+{ en: "staircase", cn: "n.楼梯，楼梯间" },
+{ en: "stake", cn: "n.桩；赌金；奖品" },
+{ en: "stale", cn: "n.陈腐的；走了气的" },
+{ en: "stare", cn: "vi.盯，凝视" },
+{ en: "startle", cn: "vt.使大吃一惊 n.吃惊" },
+{ en: "starve", cn: "vi.饿死 vt.使饿死" },
+{ en: "statesman", cn: "n.政治家，国务活动家" },
+{ en: "statistical", cn: "a.统计的，统计学的" },
+{ en: "status", cn: "n.地位，身分" },
+{ en: "steal", cn: "vt.偷，窍取" },
+{ en: "steamer", cn: "n.轮船，汽船" },
+{ en: "steep", cn: "a.险峻的，陡峭的" },
+{ en: "steer", cn: "vt.&vi.驾驶" },
+{ en: "stem", cn: "n.茎，(树)干 vi.起源" },
+{ en: "stern", cn: "a.严厉的；坚定的" },
+{ en: "steward", cn: "n.乘务员，服务员" },
+{ en: "stewardess", cn: "n.空中小姐，女乘务员" },
+{ en: "sticky", cn: "a.粘性的；胶粘的" },
+{ en: "stiff", cn: "a.硬的；僵直的" },
+{ en: "stiffen", cn: "vt.使硬；使僵硬" },
+{ en: "still", cn: "a.静止的 n.寂静" },
+{ en: "stimulate", cn: "vt.刺激，激励，激发" },
+{ en: "sting", cn: "vt.刺；刺痛 vi.&n.刺" },
+{ en: "stir", cn: "vt.动；拨动；激动" },
+{ en: "stitch", cn: "n.一针；针脚 vt.缝" },
+{ en: "stock", cn: "n.原料；库存品；股本" },
+{ en: "stocking", cn: "n.长(统)袜" },
+{ en: "stomach", cn: "n.胃；肚子；食欲" },
+{ en: "stony", cn: "a.多石的；冷酷的" },
+{ en: "stool", cn: "n.凳子" },
+{ en: "stoop", cn: "vi.俯身；弯身 n.弯腰" },
+{ en: "storey", cn: "n.(层)楼" },
+{ en: "stove", cn: "n.炉，火炉，电炉" },
+{ en: "strain", cn: "vt.拉紧 vi.尽力" },
+{ en: "strap", cn: "n.带子 vt.捆扎" },
+{ en: "straw", cn: "n.稻草，麦杆吸管" },
+{ en: "strawberry", cn: "n.草莓" },
+{ en: "stretch", cn: "vt.伸展 vi.伸 n.伸展" },
+{ en: "string", cn: "n.线，细绳；一串" },
+{ en: "strip", cn: "vt.剥；夺去 n.条带" },
+{ en: "stripe", cn: "n.条纹，条子" },
+{ en: "stroke", cn: "n.打，击；鸣声；中风" },
+{ en: "stroke", cn: "vt.&n.抚，摩，捋" },
+{ en: "struggle", cn: "n.&vi.斗争，奋斗" },
+{ en: "stuff", cn: "n.材料 vt.装，填，塞" },
+{ en: "stumble", cn: "vi.绊倒；犯错误" },
+{ en: "subsequent", cn: "a.随后的，后来的" },
+{ en: "substance", cn: "n.物质；实质；本旨" },
+{ en: "substantial", cn: "a.物质的；坚固的" },
+{ en: "suburb", cn: "n.郊区，郊外，近郊" },
+{ en: "subway", cn: "n.地道；地下铁路" },
+{ en: "succession", cn: "n.连续；继任，继承" },
+{ en: "successive", cn: "a.连续的；接连的" },
+{ en: "suck", cn: "vt.吸，吮，啜；吸收" },
+{ en: "sufficient", cn: "a.足够的，充分的" },
+{ en: "sufficiently", cn: "ad.足够地，充分地" },
+{ en: "sulphur", cn: "n.硫(磺)，硫黄" },
+{ en: "superficial", cn: "a.表面的；肤浅的" },
+{ en: "superior", cn: "a.较高的；优越的" },
+{ en: "supreme", cn: "a.最高的；最大的" },
+{ en: "surgeon", cn: "n.外科医师；军医" },
+{ en: "surgery", cn: "n.外科，外科手术" },
+{ en: "surname", cn: "n.姓" },
+{ en: "surrender", cn: "vt.交出 vi.投降" },
+{ en: "suspect", cn: "vt.怀疑 vi.疑心" },
+{ en: "suspend", cn: "vt.吊，悬；推迟" },
+{ en: "suspicion", cn: "n.怀疑，疑心，猜疑" },
+{ en: "sustain", cn: "vt.支撑；供养；忍受" },
+{ en: "swallow", cn: "n.燕子" },
+{ en: "swallow", cn: "vt.&vi.吞下，咽下" },
+{ en: "swamp", cn: "n.沼泽，沼泽地" },
+{ en: "swan", cn: "n.天鹅" },
+{ en: "swarm", cn: "n.一大群 vi.密集" },
+{ en: "sway", cn: "vi.摇动 vt.摇；摇动" },
+{ en: "sweep", cn: "vt.扫；刮起；扫过" },
+{ en: "swell", cn: "vi.膨胀；隆起；增长" },
+{ en: "swift", cn: "a.快的；反应快的" },
+{ en: "swing", cn: "vi.摇摆；回转 n.摇摆" },
+{ en: "sympathetic", cn: "a.同情的；和谐的" },
+{ en: "sympathize", cn: "vi.同情；同感，共鸣" },
+{ en: "sympathy", cn: "n.同情；一致，同感" },
+{ en: "synthetic", cn: "a.综合的；合成的" },
+{ en: "systematic(al)", cn: "a.有系统的；有计划的" },
+{ en: "tablet", cn: "n.碑，匾；药片" },
+{ en: "tag", cn: "n.附加语；标签" },
+{ en: "tail", cn: "n.尾巴；末尾部分" },
+{ en: "tailor", cn: "n.裁缝 vt.裁制衣服" },
+{ en: "tale", cn: "n.故事，传说" },
+{ en: "tame", cn: "a.驯服的；顺从的" },
+{ en: "tan", cn: "n.棕褐色 a.棕黄色的" },
+{ en: "tank", cn: "n.坦克；大容器，槽" },
+{ en: "tap", cn: "vt.&vi.&n.轻叩" },
+{ en: "tap", cn: "n.塞子；龙头 vt.开发" },
+{ en: "tedious", cn: "a.冗长乏味的，沉闷的" },
+{ en: "teenager", cn: "n.青少年" },
+{ en: "telegram", cn: "n.电报" },
+{ en: "telegraph", cn: "n.电报机；电报" },
+{ en: "telescope", cn: "n.望远镜" },
+{ en: "temper", cn: "n.韧度；心情，情绪" },
+{ en: "temple", cn: "n.圣堂，神殿，庙宇" },
+{ en: "tempt", cn: "vt.引诱，诱惑；吸引" },
+{ en: "temptation", cn: "n.诱惑，引诱" },
+{ en: "tenant", cn: "n.承担人，房客，佃户" },
+{ en: "tend", cn: "vt.照管，照料，护理" },
+{ en: "tend", cn: "vi.走向，趋向；倾向" },
+{ en: "tendency", cn: "n.趋向，趋势，倾向" },
+{ en: "tender", cn: "a.嫩的；脆弱的" },
+{ en: "tense", cn: "n.时态，时" },
+{ en: "tense", cn: "a.拉紧的，绷紧的" },
+{ en: "tent", cn: "n.帐篷" },
+{ en: "term", cn: "n.期；学期；条件；词" },
+{ en: "terminal", cn: "a.末端的 n.末端" },
+{ en: "terrible", cn: "a.可怕的；极度的" },
+{ en: "terrific", cn: "a.可怕的；极大的" },
+{ en: "territory", cn: "n.领土，版图；领域" },
+{ en: "terror", cn: "n.恐怖，惊骇" },
+{ en: "textile", cn: "n.纺织品 a.纺织的" },
+{ en: "theatre", cn: "n.戏院；戏剧；教室" },
+{ en: "theoretical", cn: "a.理论(上)的" },
+{ en: "thereby", cn: "ad.因此，从而，由此" },
+{ en: "thief", cn: "n.窃贼，偷窃犯" },
+{ en: "thorn", cn: "n.刺，棘；荆棘；蒺藜" },
+{ en: "thoughtful", cn: "a.沉思的；体贴的" },
+{ en: "thread", cn: "n.线；丝；螺纹；头绪" },
+{ en: "threat", cn: "n.威胁，恐吓，凶兆" },
+{ en: "threaten", cn: "vt.&vi.威胁，恐吓" },
+{ en: "thrill", cn: "n.一阵激动" },
+{ en: "thrive", cn: "vi.兴旺，繁荣，旺盛" },
+{ en: "throat", cn: "n.咽喉，喉咙；嗓音" },
+{ en: "throne", cn: "n.宝座，御座；王位" },
+{ en: "throng", cn: "n.群，人群 vt.挤满" },
+{ en: "thrust", cn: "vt.插，刺 n.插；讽刺" },
+{ en: "thunder", cn: "n.雷 vi.打雷 vt.吼出" },
+{ en: "tick", cn: "n.滴答声；记号" },
+{ en: "tide", cn: "n.潮，潮汐；潮流" },
+{ en: "tight", cn: "a.紧的；紧身的" },
+{ en: "timber", cn: "n.木材，木料" },
+{ en: "timid", cn: "a.胆怯的；羞怯的" },
+{ en: "tin", cn: "n.锡；罐头" },
+{ en: "tissue", cn: "n.薄绢；薄纸；组织" },
+{ en: "toast", cn: "n.烤面包 vt.烘，烤" },
+{ en: "toast", cn: "n.祝酒；祝酒词" },
+{ en: "tobacco", cn: "n.烟草，烟叶" },
+{ en: "toe", cn: "n.脚趾，足尖" },
+{ en: "tolerance", cn: "n.忍受，容忍；公差" },
+{ en: "tolerate", cn: "vt.忍受，容忍，宽恕" },
+{ en: "tomb", cn: "n.坟，冢" },
+{ en: "tone", cn: "n.音；腔调；声调" },
+{ en: "tongue", cn: "n.舌，舌头；语言" },
+{ en: "torrent", cn: "n.奔流，激流，洪流" },
+{ en: "tortoise", cn: "n.龟，乌龟" },
+{ en: "torture", cn: "n.拷问；折磨 vt.拷打" },
+{ en: "toss", cn: "vt.&vi.扔，抛，掷" },
+{ en: "tough", cn: "a.坚韧的；健壮的" },
+{ en: "trace", cn: "n.痕迹；丝毫 vt.跟踪" },
+{ en: "track", cn: "n.行踪；路径；轨道" },
+{ en: "tractor", cn: "n.拖拉机；牵引车" },
+{ en: "tragedy", cn: "n.悲剧；惨事，惨案" },
+{ en: "trail", cn: "n.痕迹；小径 vt.跟踪" },
+{ en: "traitor", cn: "n.叛徒，卖国贼" },
+{ en: "tram", cn: "n.(有轨)电车" },
+{ en: "tramp", cn: "n.流浪者，游民" },
+{ en: "transistor", cn: "n.晶体管" },
+{ en: "transmission", cn: "n.传送；传动；发射" },
+{ en: "transparent", cn: "a.透明的；易识破的" },
+{ en: "tray", cn: "n.(浅)盘，托盘，碟" },
+{ en: "treason", cn: "n.谋反，通敌，叛国罪" },
+{ en: "treasure", cn: "n.财富；珍宝 vt.珍视" },
+{ en: "treaty", cn: "n.条约；协议，协定" },
+{ en: "tremble", cn: "vi.发抖，哆嗦；摇动" },
+{ en: "tremendous", cn: "a.极大的，非常的" },
+{ en: "trend", cn: "vi.伸向；倾向 n.倾向" },
+{ en: "tribe", cn: "n.部落，宗族" },
+{ en: "trick", cn: "n.诡计；窍门 vt.哄骗" },
+{ en: "trifle", cn: "n.小事，琐事；少许" },
+{ en: "trim", cn: "a.整齐的 vt.使整齐" },
+{ en: "triumph", cn: "n.凯旋；胜利 vi.成功" },
+{ en: "troop", cn: "n.军队；一群，大量" },
+{ en: "tropical", cn: "a.热带的" },
+{ en: "troublesome", cn: "a.令人烦恼的；麻烦的" },
+{ en: "trousers", cn: "n.裤子，长裤" },
+{ en: "trumpet", cn: "n.喇叭，小号" },
+{ en: "trunk", cn: "n.树干；大衣箱，皮箱" },
+{ en: "tub", cn: "n.桶，盆，浴缸，浴盆" },
+{ en: "tube", cn: "n.管；电子管，显像管" },
+{ en: "tuck", cn: "vt.折短，卷起；塞" },
+{ en: "tuition", cn: "n.教，教诲；学费" },
+{ en: "tumble", cn: "vi.摔倒，跌倒；打滚" },
+{ en: "tune", cn: "n.调子；和谐 vt.调谐" },
+{ en: "tunnel", cn: "n.隧道，坑道，地道" },
+{ en: "turbine", cn: "n.叶轮机，汽轮机" },
+{ en: "turbulent", cn: "a.骚动的，骚乱的" },
+{ en: "turnip", cn: "n.萝卜，芜菁" },
+{ en: "tutor", cn: "n.家庭教师；导师" },
+{ en: "twinkle", cn: "vi.闪烁，闪耀" },
+{ en: "typewriter", cn: "n.打字机" },
+{ en: "typhoon", cn: "n.台风" },
+{ en: "typical", cn: "a.典型的，代表性的" },
+{ en: "typist", cn: "n.打字员" },
+{ en: "ultimate", cn: "a.最后的，最终的" },
+{ en: "ultimately", cn: "ad.最终，最后" },
+{ en: "unbearable", cn: "a.难堪的，忍受不了的" },
+{ en: "uncertain", cn: "a.无常的；不确定的" },
+{ en: "unconscious", cn: "a.不省人事的" },
+{ en: "underneath", cn: "ad.在下面，在底下" },
+{ en: "undertake", cn: "vt.从事；承担；保证" },
+{ en: "undertaking", cn: "n.任务，事业；许诺" },
+{ en: "unite", cn: "vi.联合 vt.使联合" },
+{ en: "unity", cn: "n.单一；统一；团结" },
+{ en: "unlikely", cn: "a.未必的，未必可能的" },
+{ en: "unload", cn: "vt.卸(货) vi.卸货" },
+{ en: "upright", cn: "a.垂直的；正直的" },
+{ en: "upset", cn: "vt.弄翻，打翻，倾覆" },
+{ en: "up-to-date", cn: "a.直到最近的，现代的" },
+{ en: "urge", cn: "vt.推进；催促 n.冲动" },
+{ en: "urgent", cn: "a.紧急的；强求的" },
+{ en: "utility", cn: "n.效用，有用，实用" },
+{ en: "utilize", cn: "vt.利用" },
+{ en: "utmost", cn: "a.最远的 n.极限" },
+{ en: "utter", cn: "a.完全的，彻底的" },
+{ en: "utter", cn: "vt.发出，说，讲" },
+{ en: "vacant", cn: "a.空的；未被占用的" },
+{ en: "vacuum", cn: "n.真空；真空吸尘器" },
+{ en: "vague", cn: "a.模糊的，含糊的" },
+{ en: "valid", cn: "a.有效的；正当的" },
+{ en: "valley", cn: "n.(山)谷，溪谷；流域" },
+{ en: "van", cn: "n.大篷车，运货车" },
+{ en: "vanish", cn: "vi.突然不见，消失" },
+{ en: "vanity", cn: "n.虚荣心，虚夸" },
+{ en: "vase", cn: "n.瓶，花瓶" },
+{ en: "vast", cn: "a.巨大的；大量的" },
+{ en: "veil", cn: "n.面纱，面罩；遮蔽物" },
+{ en: "velvet", cn: "n.丝绒，天鹅绒" },
+{ en: "verify", cn: "vt.证实，查证；证明" },
+{ en: "version", cn: "n.译文；说法；改写本" },
+{ en: "vessel", cn: "n.容器；船，飞船；管" },
+{ en: "vest", cn: "n.汗衫；背心；内衣" },
+{ en: "veteran", cn: "n.老兵，老手" },
+{ en: "vex", cn: "vt.使烦恼，使恼火" },
+{ en: "vice", cn: "n.罪恶；恶习；缺点" },
+{ en: "vice", cn: "n.(老)虎钳" },
+{ en: "victim", cn: "n.牺牲者，受害者" },
+{ en: "victorious", cn: "a.胜利的，得胜的" },
+{ en: "victory", cn: "n.胜利，战胜" },
+{ en: "vigorous", cn: "a.朝气蓬勃的" },
+{ en: "vine", cn: "n.葡萄树" },
+{ en: "vinegar", cn: "n.醋" },
+{ en: "violence", cn: "n.猛烈，激烈；暴力" },
+{ en: "violent", cn: "a.猛烈的；狂暴的" },
+{ en: "violet", cn: "n.紫罗兰" },
+{ en: "virtually", cn: "ad.实际上，事实上" },
+{ en: "virtue", cn: "n.善；美德；优点" },
+{ en: "vision", cn: "n.视；想象力；梦幻" },
+{ en: "visual", cn: "a.看的；看得见的" },
+{ en: "voyage", cn: "n.&vi.航海，航空" },
+{ en: "wage", cn: "n.工资，报酬" },
+{ en: "wage", cn: "vt.开展(运动)" },
+{ en: "waggon", cn: "n.四轮运货马车" },
+{ en: "waist", cn: "n.腰，腰部" },
+{ en: "wander", cn: "vi.漫游；迷路；离题" },
+{ en: "warn", cn: "vt.警告 vi.发生警告" },
+{ en: "wax", cn: "n.蜡，蜂蜡" },
+{ en: "wealth", cn: "n.财富，财产；丰富" },
+{ en: "wealthy", cn: "a.富的，富裕的" },
+{ en: "weary", cn: "a.疲倦的 vt.使疲乏" },
+{ en: "weave", cn: "vt.织，编 vi.纺织" },
+{ en: "wedding", cn: "n.婚礼" },
+{ en: "weed", cn: "n.杂草，野草 vi.除草" },
+{ en: "weep", cn: "vi.哭泣，流泪" },
+{ en: "weld", cn: "vt.&n.焊接，熔接" },
+{ en: "welfare", cn: "n.幸福，福利" },
+{ en: "whilst", cn: "conj.&n.当…的时候" },
+{ en: "whip", cn: "vt.鞭笞；搅打 n.鞭子" },
+{ en: "whirl", cn: "vt.使回旋 vi.&n.回旋" },
+{ en: "whistle", cn: "n.口哨 vi.吹口哨" },
+{ en: "whitewash", cn: "vt.粉刷，涂白" },
+{ en: "wholly", cn: "ad.完全地，全部" },
+{ en: "wicked", cn: "a.坏的；令人厌恶的" },
+{ en: "widow", cn: "n.寡妇" },
+{ en: "wild", cn: "a.野生的；野蛮的" },
+{ en: "wipe", cn: "vt.&n.揩，擦" },
+{ en: "wisdom", cn: "n.智慧，才智；名言" },
+{ en: "wise", cn: "a.有智慧的，聪明的" },
+{ en: "wit", cn: "n.智力，才智，智能" },
+{ en: "withdraw", cn: "vt.收回；撤回vi.撤退" },
+{ en: "withstand", cn: "vt.抵挡，反抗" },
+{ en: "worship", cn: "n.礼拜；崇拜 vt.崇拜" },
+{ en: "worthwhile", cn: "a.值得花时间的" },
+{ en: "wrap", cn: "vt.裹，包，捆 n.披肩" },
+{ en: "wreath", cn: "n.花环，花圈，花冠" },
+{ en: "wreck", cn: "n.失事；残骸 vt.破坏" },
+{ en: "wrist", cn: "n.腕，腕关节" },
+{ en: "yawn", cn: "vi.打呵欠 n.呵欠" },
+{ en: "yell", cn: "vi.叫喊" },
+{ en: "zeal", cn: "n.热心，热情，热忱" },
+{ en: "zealous", cn: "a.热心的，热情的" },
+{ en: "zebra", cn: "n.斑马" }
+        ];
+
+        const DAILY_GOAL = 30; // 每天新词数量
+        let currentQueue = []; // 当前正在背的队列
+        let currentIndex = 0;
+        let showMeaning = false;
+        let isReviewMode = false;
+
+        // ================= 2. 本地存储管理 =================
+        function getTodayString() {
+            const d = new Date();
+            return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`;
+        }
+
+        function loadData() {
+            let data = JSON.parse(localStorage.getItem('mjq_study_data')) || {
+                lastDate: '',
+                currentNewIndex: 0,
+                wrongBook: []
+            };
+            
+            // 检查是不是新的一天
+            const today = getTodayString();
+            if (data.lastDate !== today) {
+                data.lastDate = today;
+                // 不重置 index，接着背
+                saveData(data); 
+            }
+            return data;
+        }
+
+        function saveData(data) {
+            localStorage.setItem('mjq_study_data', JSON.stringify(data));
+        }
+
+        let appData = loadData();
+
+        // ================= 3. 核心逻辑：生成今日队列 =================
+        function initDailyQueue() {
+            currentQueue = [];
+            
+            // 第一步：检查有没有错词（如果有，优先复习）
+            if (appData.wrongBook.length > 0) {
+                isReviewMode = true;
+                document.getElementById('mode-text').innerText = "📚 错词复习时间";
+                // 取最多 30 个错词复习
+                currentQueue = appData.wrongBook.slice(0, 30);
+            } else {
+                isReviewMode = false;
+                document.getElementById('mode-text').innerText = "📖 今日新词计划";
+                // 第二步：如果没有错词，从总库里抽新的 30 个
+                const start = appData.currentNewIndex;
+                const end = start + DAILY_GOAL;
+                currentQueue = allWords.slice(start, end);
+                
+                // 如果背完了总库，重新循环
+                if (currentQueue.length === 0) {
+                    appData.currentNewIndex = 0;
+                    currentQueue = allWords.slice(0, DAILY_GOAL);
+                }
+            }
+            currentIndex = 0;
+            renderWord();
+        }
+
+        // ================= 4. 渲染与交互 =================
+        function renderWord() {
+            if (currentIndex >= currentQueue.length) {
+                document.getElementById('en-text').innerText = "今日任务完成！";
+                document.getElementById('cn-text').innerText = "辛苦啦，明天再来复习哦！";
+                document.getElementById('cn-text').classList.add('show');
+                document.getElementById('action-btns').style.display = 'none';
+                return;
+            }
+
+            const word = currentQueue[currentIndex];
+            document.getElementById('en-text').innerText = word.en;
+            document.getElementById('cn-text').innerText = word.cn;
+            document.getElementById('cn-text').classList.remove('show');
+            showMeaning = false;
+            document.getElementById('action-btns').style.display = 'flex';
+
+            document.getElementById('plan-count').innerText = `${currentIndex} / ${currentQueue.length}`;
+            document.getElementById('progress-fill').style.width = `${(currentIndex / currentQueue.length) * 100}%`;
+        }
+
+        function toggleMeaning() {
+            if (currentIndex >= currentQueue.length) return;
+            showMeaning = !showMeaning;
+            if (showMeaning) { document.getElementById('cn-text').classList.add('show'); } 
+            else { document.getElementById('cn-text').classList.remove('show'); }
+        }
+
+        function markWord(type) {
+            const word = currentQueue[currentIndex];
+            
+            // 浏览器发音
+            if ('speechSynthesis' in window) {
+                const u = new SpeechSynthesisUtterance(word.en);
+                u.lang = 'en-US'; window.speechSynthesis.speak(u);
+            }
+
+            // 如果是复习模式（错词本里的）
+            if (isReviewMode) {
+                if (type === 'known') {
+                    // 认识了，就从错词本移除
+                    appData.wrongBook = appData.wrongBook.filter(w => w.en !== word.en);
+                }
+            } else {
+                // 如果是背新词模式
+                if (type === 'fuzzy' || type === 'new') {
+                    // 加进错词本
+                    const exists = appData.wrongBook.find(w => w.en === word.en);
+                    if (!exists) appData.wrongBook.push(word);
+                }
+            }
+
+            // 如果是背新词，记录进度
+            if (!isReviewMode && currentIndex === currentQueue.length - 1) {
+                appData.currentNewIndex += DAILY_GOAL;
+            }
+
+            saveData(appData);
+            currentIndex++;
+            renderWord();
+        }
+
+        // ================= 5. 页面切换与渲染 =================
+        function switchTab(tab) {
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            if (tab === 'study') {
+                document.querySelectorAll('.nav-tab')[0].classList.add('active');
+                document.getElementById('study-view').style.display = 'block';
+                document.getElementById('wrong-view').style.display = 'none';
+            } else {
+                document.querySelectorAll('.nav-tab')[1].classList.add('active');
+                document.getElementById('study-view').style.display = 'none';
+                document.getElementById('wrong-view').style.display = 'flex';
+                renderWrongBook();
+            }
+        }
+
+        function renderWrongBook() {
+            const container = document.getElementById('wrong-view');
+            if (appData.wrongBook.length === 0) {
+                container.innerHTML = "<div style='text-align:center; padding:20px; color:#aaa;'>太棒了，错词本是空的！</div>";
+                return;
+            }
+            
+            container.innerHTML = '';
+            appData.wrongBook.forEach((word, index) => {
+                const div = document.createElement('div');
+                div.className = 'wrong-item';
+                div.innerHTML = `
+                    <div>
+                        <h3>${word.en}</h3>
+                        <p>${word.cn}</p>
+                    </div>
+                    <button class="delete-btn" onclick="removeWrongWord('${word.en}')">已掌握</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function removeWrongWord(en) {
+            appData.wrongBook = appData.wrongBook.filter(w => w.en !== en);
+            saveData(appData);
+            renderWrongBook();
+        }
+
+        // ================= 6. 初始化 =================
+        const quotes = [
+            "发光不是太阳的权利，你也可以。",
+            "如果觉得累了，就停下来看看风景，再继续出发。",
+            "一起成为更好的人吧。",
+            "你的每一次努力，都会在未来闪闪发光。"
+        ];
+        
+        function init() {
+            // 随机背景
+            const bgImages = ['bg1.jpg', 'bg2.jpg', 'bg3.jpg', 'bg4.jpg','bg5.jpg','bg6.jpg','bg7.jpg','bg8.jpg','bg9.jpg'];
+            const randomBg = bgImages[Math.floor(Math.random() * bgImages.length)];
+            document.body.style.backgroundImage = `url('${randomBg}')`;
+
+            // 随机语录
+            const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+            document.getElementById('quote-text').innerText = `“ ${randomQuote} ”`;
+
+            // 启动背词
+            initDailyQueue();
+        }
+
+        init();
+    </script>
+</body>
+</html>
